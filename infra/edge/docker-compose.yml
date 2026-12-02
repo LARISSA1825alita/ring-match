@@ -1,0 +1,37 @@
+# Nginx de borde: ÚNICO punto de entrada web del EC2 (puertos 80 y 443).
+# Termina HTTPS con certificados de Let's Encrypt (Certbot) y reenvía cada dominio DuckDNS
+# al contenedor web del ambiente correspondiente por la red interna "ringmatch-edge".
+#
+# Primer arranque:  cd infra/edge && cp .env.example .env && ./init-ssl.sh
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: ringmatch-edge
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      PROD_DOMAIN: ${PROD_DOMAIN}
+      TEST_DOMAIN: ${TEST_DOMAIN}
+    volumes:
+      - ./templates:/etc/nginx/templates:ro
+      - ./certbot/conf:/etc/letsencrypt:ro
+      - ./certbot/www:/var/www/certbot:ro
+    # Recarga cada 6 h para tomar los certificados renovados.
+    command: /bin/sh -c "while :; do sleep 6h & wait $${!}; nginx -s reload; done & /docker-entrypoint.sh nginx -g 'daemon off;'"
+    networks: [edge]
+
+  certbot:
+    image: certbot/certbot:latest
+    container_name: ringmatch-certbot
+    restart: unless-stopped
+    volumes:
+      - ./certbot/conf:/etc/letsencrypt
+      - ./certbot/www:/var/www/certbot
+    # Intenta renovar cada 12 h (solo renueva si faltan menos de 30 días).
+    entrypoint: /bin/sh -c "trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot --quiet; sleep 12h & wait $${!}; done"
+
+networks:
+  edge:
+    name: ringmatch-edge

@@ -24,6 +24,7 @@ ringmatch/
 │   └── duckdns/             Script para mantener la IP en DuckDNS
 ├── docs/                    SRS (Word) y su generador
 ├── scripts/local-up.sh      Levanta todo en local con Docker
+├── scripts/deploy-pages.sh  Publica la demo del frontend en GitHub Pages
 ├── docker-compose.yml       Stack por ambiente (db, backend, frontend)
 ├── docker-compose.local.yml Publica el frontend solo en local
 ├── Jenkinsfile              CI/CD para ramas test y prod
@@ -159,5 +160,15 @@ git checkout -b prod    && git push -u origin prod
 | `SEED_DEMO` | Crea datos de demostración |
 | `UPLOADS_HOST_DIR` | Carpeta del host para actas y licencias |
 | `WEB_HOST_PORT` | Puerto local del frontend (solo `docker-compose.local.yml`) |
+
+## Demo en GitHub Pages
+
+GitHub Pages solo sirve archivos estáticos, así que ahí se publica el **frontend en modo demo**: un backend simulado en el navegador (`frontend/src/demo/`) atiende las mismas rutas de la API con las mismas reglas de negocio (edad, verificación de documentos, transiciones de evento y matchmaking RN-07 a RN-12). Los datos parten de una semilla y se guardan en `localStorage`; el banner superior permite ver las cuentas de prueba y reiniciar los datos.
+
+```bash
+./scripts/deploy-pages.sh   # compila con VITE_DEMO=true y publica en la rama gh-pages
+```
+
+La versión completa (Spring Boot + MySQL) es la que se despliega en EC2 con Jenkins.
 
 > PWA (instalación y modo offline) está documentada en el SRS como requerimiento opcional para una fase posterior.
