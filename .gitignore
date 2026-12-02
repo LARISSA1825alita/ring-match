@@ -1,0 +1,24 @@
+# Secretos y datos locales
+.env
+*.env
+!.env.example
+uploads/
+
+# Backend
+backend/target/
+backend/uploads/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Infra
+infra/edge/certbot/conf/
+infra/edge/certbot/www/
+infra/edge/.env
+
+# IDE / SO
+.idea/
+*.iml
+.vscode/
+.DS_Store
