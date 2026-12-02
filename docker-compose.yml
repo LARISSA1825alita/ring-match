@@ -1,0 +1,64 @@
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Define DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME:-ringmatch}
+      MYSQL_USER: ${DB_USER:-ringmatch}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD}
+      TZ: America/Mexico_City
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    ports:
+      - "${DB_HOST_PORT:-3306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [internal]
+
+  backend:
+    build: ./backend
+    image: ringmatch-backend:${APP_ENV:-local}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:mysql://db:3306/${DB_NAME:-ringmatch}?serverTimezone=America/Mexico_City&allowPublicKeyRetrieval=true&useSSL=false
+      DB_USER: ${DB_USER:-ringmatch}
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET}
+      JWT_EXPIRATION_HOURS: ${JWT_EXPIRATION_HOURS:-8}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@ringmatch.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Define ADMIN_PASSWORD}
+      SEED_DEMO: ${SEED_DEMO:-false}
+    expose: ["8080"]
+    volumes:
+
+      - ${UPLOADS_HOST_DIR:-./uploads}:/app/uploads
+    networks: [internal]
+
+  frontend:
+    build: ./frontend
+    image: ringmatch-frontend:${APP_ENV:-local}
+    restart: unless-stopped
+    depends_on: [backend]
+    expose: ["80"]
+    networks:
+      internal:
+      edge:
+        aliases:
+          - ${APP_ENV:-local}-ringmatch-web
+
+volumes:
+  mysql_data:
+
+networks:
+  internal:
+  edge:
+    name: ${EDGE_NETWORK:-ringmatch-edge}
+    external: true

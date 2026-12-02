@@ -1,0 +1,44 @@
+server:
+  port: 8080
+  forward-headers-strategy: framework
+
+spring:
+  application:
+    name: ringmatch-backend
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/ringmatch?createDatabaseIfNotExist=true&serverTimezone=America/Mexico_City&allowPublicKeyRetrieval=true&useSSL=false}
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:root}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: true
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: America/Mexico_City
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+  jackson:
+    time-zone: America/Mexico_City
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+ringmatch:
+  jwt:
+    secret: ${JWT_SECRET:cambia-esta-clave-secreta-de-al-menos-32-caracteres-ringmatch}
+    expiration-hours: ${JWT_EXPIRATION_HOURS:8}
+  uploads-dir: ${UPLOADS_DIR:./uploads}
+  admin:
+    email: ${ADMIN_EMAIL:admin@ringmatch.local}
+    password: ${ADMIN_PASSWORD:Admin123!}
+  seed-demo: ${SEED_DEMO:false}

@@ -1,0 +1,6 @@
+# Solo para probar en tu computadora: publica el frontend en http://localhost:${WEB_HOST_PORT}.
+# En el servidor NO se usa este archivo; ahí el acceso es por el Nginx de borde con HTTPS.
+services:
+  frontend:
+    ports:
+      - "${WEB_HOST_PORT:-8088}:80"
