@@ -22,9 +22,9 @@ ringmatch/
 ├── infra/
 │   ├── edge/                Nginx de borde (80/443) + Certbot + plantillas por dominio
 │   └── duckdns/             Script para mantener la IP en DuckDNS
-├── docs/                    SRS (Word) y su generador
+├── docs/                    SRS (Word), su generador y la demo compilada que publica GitHub Pages
 ├── scripts/local-up.sh      Levanta todo en local con Docker
-├── scripts/deploy-pages.sh  Publica la demo del frontend en GitHub Pages
+├── scripts/build-pages.sh   Compila la demo del frontend en docs/ para GitHub Pages
 ├── docker-compose.yml       Stack por ambiente (db, backend, frontend)
 ├── docker-compose.local.yml Publica el frontend solo en local
 ├── Jenkinsfile              CI/CD para ramas test y prod
@@ -165,8 +165,14 @@ git checkout -b prod    && git push -u origin prod
 
 GitHub Pages solo sirve archivos estáticos, así que ahí se publica el **frontend en modo demo**: un backend simulado en el navegador (`frontend/src/demo/`) atiende las mismas rutas de la API con las mismas reglas de negocio (edad, verificación de documentos, transiciones de evento y matchmaking RN-07 a RN-12). Los datos parten de una semilla y se guardan en `localStorage`; el banner superior permite ver las cuentas de prueba y reiniciar los datos.
 
+Demo: **https://larissa1825alita.github.io/ring-match/** (el SRS se descarga en [`SRS_RingMatch.docx`](https://larissa1825alita.github.io/ring-match/SRS_RingMatch.docx)).
+
+GitHub Pages publica la carpeta `docs/` de la rama **prod**, así que lo publicado siempre es lo liberado en producción:
+
 ```bash
-./scripts/deploy-pages.sh   # compila con VITE_DEMO=true y publica en la rama gh-pages
+./scripts/build-pages.sh    # en develop: compila con VITE_DEMO=true dentro de docs/
+git add docs && git commit -m "Actualizar demo de GitHub Pages"
+# después: PR develop → test → prod
 ```
 
 La versión completa (Spring Boot + MySQL) es la que se despliega en EC2 con Jenkins.
