@@ -1,0 +1,50 @@
+# Plantilla procesada por envsubst al iniciar el contenedor (variables PROD_DOMAIN y TEST_DOMAIN).
+
+# Resolver interno de Docker: Nginx arranca aunque un ambiente esté apagado.
+resolver 127.0.0.11 valid=10s ipv6=off;
+server_tokens off;
+
+map $http_upgrade $connection_upgrade { default upgrade; '' close; }
+
+# ---------- HTTP: validación de Certbot y redirección a HTTPS ----------
+server {
+    listen 80;
+    server_name ${PROD_DOMAIN} ${TEST_DOMAIN};
+
+    location /.well-known/acme-challenge/ { root /var/www/certbot; }
+    location / { return 301 https://$host$request_uri; }
+}
+
+# ---------- PROD ----------
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name ${PROD_DOMAIN};
+
+    ssl_certificate     /etc/letsencrypt/live/${PROD_DOMAIN}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${PROD_DOMAIN}/privkey.pem;
+    include /etc/nginx/conf.d/ssl-common.inc;
+
+    location / {
+        set $upstream http://prod-ringmatch-web:80;
+        proxy_pass $upstream;
+        include /etc/nginx/conf.d/proxy-common.inc;
+    }
+}
+
+# ---------- TEST ----------
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name ${TEST_DOMAIN};
+
+    ssl_certificate     /etc/letsencrypt/live/${TEST_DOMAIN}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${TEST_DOMAIN}/privkey.pem;
+    include /etc/nginx/conf.d/ssl-common.inc;
+
+    location / {
+        set $upstream http://test-ringmatch-web:80;
+        proxy_pass $upstream;
+        include /etc/nginx/conf.d/proxy-common.inc;
+    }
+}
