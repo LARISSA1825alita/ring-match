@@ -1,36 +1,17 @@
+# RingMatch (backend + frontend). La base de datos y el proxy HTTPS NO van aquí:
+# se usan los de la plataforma compartida del EC2 (infra/plataforma).
+#   - backend  -> red "plataforma-db"  -> MySQL compartido (host "mysql"), base propia por ambiente
+#   - frontend -> red "plataforma-web" -> Nginx de borde con el alias <ambiente>-ringmatch-web
+# Proyecto compose por ambiente: ringmatch-test / ringmatch-prod (ver Jenkinsfile).
 services:
-  db:
-    image: mysql:8.0
-    restart: unless-stopped
-    environment:
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Define DB_ROOT_PASSWORD}
-      MYSQL_DATABASE: ${DB_NAME:-ringmatch}
-      MYSQL_USER: ${DB_USER:-ringmatch}
-      MYSQL_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD}
-      TZ: America/Mexico_City
-    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
-    ports:
-      - "${DB_HOST_PORT:-3306}:3306"
-    volumes:
-      - mysql_data:/var/lib/mysql
-    healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_PASSWORD}"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-    networks: [internal]
-
   backend:
     build: ./backend
     image: ringmatch-backend:${APP_ENV:-local}
     restart: unless-stopped
-    depends_on:
-      db:
-        condition: service_healthy
     environment:
-      DB_URL: jdbc:mysql://db:3306/${DB_NAME:-ringmatch}?serverTimezone=America/Mexico_City&allowPublicKeyRetrieval=true&useSSL=false
-      DB_USER: ${DB_USER:-ringmatch}
-      DB_PASSWORD: ${DB_PASSWORD}
+      DB_URL: jdbc:mysql://${DB_HOST:-mysql}:3306/${DB_NAME:?Define DB_NAME}?serverTimezone=America/Mexico_City&allowPublicKeyRetrieval=true&useSSL=false
+      DB_USER: ${DB_USER:?Define DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET}
       JWT_EXPIRATION_HOURS: ${JWT_EXPIRATION_HOURS:-8}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@ringmatch.local}
@@ -38,9 +19,8 @@ services:
       SEED_DEMO: ${SEED_DEMO:-false}
     expose: ["8080"]
     volumes:
-
       - ${UPLOADS_HOST_DIR:-./uploads}:/app/uploads
-    networks: [internal]
+    networks: [internal, db]
 
   frontend:
     build: ./frontend
@@ -50,15 +30,15 @@ services:
     expose: ["80"]
     networks:
       internal:
-      edge:
+      web:
         aliases:
           - ${APP_ENV:-local}-ringmatch-web
 
-volumes:
-  mysql_data:
-
 networks:
   internal:
-  edge:
-    name: ${EDGE_NETWORK:-ringmatch-edge}
+  db:
+    name: plataforma-db
+    external: true
+  web:
+    name: plataforma-web
     external: true
