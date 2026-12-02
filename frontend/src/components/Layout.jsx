@@ -1,4 +1,5 @@
 import { Outlet } from 'react-router-dom'
+import DemoBanner from './DemoBanner'
 import Navbar from './Navbar'
 
 const YEAR = new Date().getFullYear()
@@ -6,6 +7,7 @@ const YEAR = new Date().getFullYear()
 export default function Layout() {
   return (
     <div className="app-shell">
+      <DemoBanner />
       <Navbar />
       <main className="app-main">
         <Outlet />

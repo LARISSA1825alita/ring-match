@@ -529,3 +529,11 @@ table.table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
 
 .footer-bar { background: var(--black); color: rgba(255,255,255,.6); padding: 20px 0; font-size: 0.85rem; border-top: 3px solid var(--red); }
 .footer-bar .accent { color: var(--red); }
+
+/* ---------- Modo demo (GitHub Pages) ---------- */
+.demo-banner { background: repeating-linear-gradient(135deg, #111 0 14px, #1a1a1a 14px 28px); color: rgba(255,255,255,.85); font-size: .82rem; border-bottom: 2px solid var(--red); }
+.demo-banner-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding-top: 7px; padding-bottom: 7px; }
+.demo-banner strong { color: #ff5a6e; text-transform: uppercase; letter-spacing: .08em; }
+.demo-link { font: inherit; background: none; border: 0; padding: 0; color: var(--white); text-decoration: underline; cursor: pointer; }
+.demo-accounts { display: flex; flex-wrap: wrap; gap: 6px 22px; padding-bottom: 9px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .78rem; }
+.demo-accounts b { color: #ff5a6e; font-family: var(--font-body); margin-right: 4px; }
