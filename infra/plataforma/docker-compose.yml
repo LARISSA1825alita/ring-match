@@ -1,0 +1,69 @@
+# Plataforma compartida del EC2 para los dos proyectos (RingMatch y el segundo proyecto).
+#   - nginx:   ÚNICO punto de entrada web (80/443). Una sola configuración HTTPS para todas las apps.
+#   - certbot: renueva los certificados de Let's Encrypt.
+#   - mysql:   ÚNICO MySQL (3306), con una base y un usuario por proyecto y ambiente.
+# Se levanta una sola vez en el servidor:  cd infra/plataforma && cp .env.example .env && ./init-ssl.sh
+name: plataforma
+
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: plataforma-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITES: ${SITES:-}
+    volumes:
+      - ./nginx/40-sitios.sh:/docker-entrypoint.d/40-sitios.sh:ro
+      - ./nginx/snippets:/etc/nginx/snippets:ro
+      - ./certbot/conf:/etc/letsencrypt:ro
+      - ./certbot/www:/var/www/certbot:ro
+    # Recarga cada 6 h para tomar los certificados renovados.
+    command: /bin/sh -c "while :; do sleep 6h & wait $${!}; nginx -s reload; done & /docker-entrypoint.sh nginx -g 'daemon off;'"
+    networks: [web]
+
+  certbot:
+    image: certbot/certbot:v3.0.1
+    container_name: plataforma-certbot
+    restart: unless-stopped
+    volumes:
+      - ./certbot/conf:/etc/letsencrypt
+      - ./certbot/www:/var/www/certbot
+    # Intenta renovar cada 12 h (solo renueva si faltan menos de 30 días).
+    entrypoint: /bin/sh -c "trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot --quiet; sleep 12h & wait $${!}; done"
+
+  mysql:
+    image: mysql:8.0
+    container_name: plataforma-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Define MYSQL_ROOT_PASSWORD}
+      MYSQL_ROOT_HOST: localhost        # root solo desde dentro del contenedor
+      BASES: ${BASES:-}
+      TZ: America/Mexico_City
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    ports:
+      - "${MYSQL_HOST_PORT:-3306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./mysql/10-bases.sh:/docker-entrypoint-initdb.d/10-bases.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks:
+      db:
+        aliases: [mysql]
+
+volumes:
+  mysql_data:
+    name: plataforma-mysql-data
+
+networks:
+  web:
+    name: plataforma-web
+  db:
+    name: plataforma-db
