@@ -1,0 +1,41 @@
+# PLANTILLA para el segundo proyecto: copia este archivo a la raíz de su repositorio.
+# Supone la misma estructura que RingMatch: carpetas backend/ y frontend/ con su Dockerfile,
+# y que el Nginx del frontend reenvía /api a http://backend:${BACKEND_PORT}.
+# Reemplaza "proyecto2" por el nombre real del proyecto (también en el Jenkinsfile y en SITES).
+services:
+  backend:
+    build: ./backend
+    image: proyecto2-backend:${APP_ENV:-local}
+    restart: unless-stopped
+    environment:
+      # Ajusta los nombres de variables a lo que lea tu backend (ej. Spring: SPRING_DATASOURCE_URL)
+      DB_URL: jdbc:mysql://mysql:3306/${DB_NAME:?Define DB_NAME}?serverTimezone=America/Mexico_City&allowPublicKeyRetrieval=true&useSSL=false
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER:?Define DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:-}
+    expose: ["${BACKEND_PORT:-8080}"]
+    networks: [internal, db]
+
+  frontend:
+    build: ./frontend
+    image: proyecto2-frontend:${APP_ENV:-local}
+    restart: unless-stopped
+    depends_on: [backend]
+    expose: ["80"]
+    networks:
+      internal:
+      web:
+        aliases:
+          - ${APP_ENV:-local}-proyecto2-web   # debe coincidir con SITES en infra/plataforma/.env
+
+networks:
+  internal:
+  db:
+    name: plataforma-db
+    external: true
+  web:
+    name: plataforma-web
+    external: true
