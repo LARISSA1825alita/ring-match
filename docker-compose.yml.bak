@@ -1,0 +1,44 @@
+# RingMatch (backend + frontend). La base de datos y el proxy HTTPS NO van aquí:
+# se usan los de la plataforma compartida del EC2 (infra/plataforma).
+#   - backend  -> red "plataforma-db"  -> MySQL compartido (host "mysql"), base propia por ambiente
+#   - frontend -> red "plataforma-web" -> Nginx de borde con el alias <ambiente>-ringmatch-web
+# Proyecto compose por ambiente: ringmatch-test / ringmatch-prod (ver Jenkinsfile).
+services:
+  backend:
+    build: ./backend
+    image: ringmatch-backend:${APP_ENV:-local}
+    restart: unless-stopped
+    environment:
+      DB_URL: jdbc:mysql://${DB_HOST:-mysql}:3306/${DB_NAME:?Define DB_NAME}?serverTimezone=America/Mexico_City&allowPublicKeyRetrieval=true&useSSL=false
+      DB_USER: ${DB_USER:?Define DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET}
+      JWT_EXPIRATION_HOURS: ${JWT_EXPIRATION_HOURS:-8}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@ringmatch.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Define ADMIN_PASSWORD}
+      SEED_DEMO: ${SEED_DEMO:-false}
+    expose: ["8080"]
+    volumes:
+      - ${UPLOADS_HOST_DIR:-./uploads}:/app/uploads
+    networks: [internal, db]
+
+  frontend:
+    build: ./frontend
+    image: ringmatch-frontend:${APP_ENV:-local}
+    restart: unless-stopped
+    depends_on: [backend]
+    expose: ["80"]
+    networks:
+      internal:
+      web:
+        aliases:
+          - ${APP_ENV:-local}-ringmatch-web
+
+networks:
+  internal:
+  db:
+    name: plataforma-db
+    external: true
+  web:
+    name: plataforma-web
+    external: true
