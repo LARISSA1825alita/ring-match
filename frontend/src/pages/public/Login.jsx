@@ -32,7 +32,7 @@ export default function Login() {
 
   return (
     <AuthShell
-      eyebrow="Bienvenido de vuelta"
+      eyebrow="Bienvenidosss"
       title="Sube al"
       accent="ring"
       text="Tu esquina te espera: revisa postulaciones, administra tu roster y arma carteleras parejas."
