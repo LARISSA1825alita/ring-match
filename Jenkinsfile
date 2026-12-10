@@ -1,6 +1,6 @@
 // Pipeline de RingMatch. En Jenkins se crean DOS jobs tipo "Pipeline" que leen este archivo:
-//   ringmatch-test  -> rama */test  -> https://ringmatch-test.duckdns.org
-//   ringmatch-prod  -> rama */prod  -> https://ringmatch.duckdns.org
+//   ringmatch-test  -> rama */test  -> https://ringmatch.duckdns.org/ringmatch-test/ringmatch/
+//   ringmatch-prod  -> rama */prod  -> https://ringmatch.duckdns.org/ringmatch/ringmatch/
 // Requisitos en el servidor: la plataforma compartida (infra/plataforma) ya levantada.
 // Credenciales en Jenkins (nada sensible en el repositorio):
 //   github-token          Username with password (usuario + token de GitHub) para clonar
@@ -38,6 +38,8 @@ pipeline {
                     env.DEPLOY_ENV = branch
                     env.COMPOSE_PROJECT = "${env.APP_NAME}-${branch}"
                     env.ENV_CREDENTIAL = "${env.APP_NAME}-${branch}-env"
+                    // Debe coincidir con ROUTES en infra/plataforma/.env del servidor
+                    env.PUBLIC_PATH = branch == 'prod' ? "/${env.APP_NAME}/${env.APP_NAME}/" : "/${env.APP_NAME}-${branch}/${env.APP_NAME}/"
                     currentBuild.displayName = "#${env.BUILD_NUMBER} ${branch}"
                 }
                 sh 'git log -1 --oneline'

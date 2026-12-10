@@ -1,6 +1,9 @@
 import axios from 'axios'
 
-const TOKEN_KEY = 'ringmatch.token'
+// Varios ambientes comparten dominio (https://ringmatch.duckdns.org/<ambiente>/ringmatch/):
+// la clave incluye la ruta base para que test y prod no compartan sesión.
+const BASE = import.meta.env.BASE_URL
+const TOKEN_KEY = BASE === '/' ? 'ringmatch.token' : `ringmatch.token:${BASE}`
 
 export const tokenStore = {
   get: () => localStorage.getItem(TOKEN_KEY),
@@ -8,7 +11,7 @@ export const tokenStore = {
   clear: () => localStorage.removeItem(TOKEN_KEY),
 }
 
-export const api = axios.create({ baseURL: '/api', timeout: 20000 })
+export const api = axios.create({ baseURL: `${BASE}api`, timeout: 20000 })
 
 api.interceptors.request.use((config) => {
   const token = tokenStore.get()

@@ -23,7 +23,10 @@ services:
     networks: [internal, db]
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        VITE_BASE: ${PUBLIC_PATH:-/}   # ruta bajo la que el proxy publica la app
     image: ringmatch-frontend:${APP_ENV:-local}
     restart: unless-stopped
     depends_on: [backend]
