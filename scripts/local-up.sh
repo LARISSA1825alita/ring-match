@@ -21,7 +21,7 @@ fi
 
 echo "==> MySQL compartido"
 docker compose -f "$PLAT/docker-compose.yml" --env-file "$PLAT/.env" up -d --wait mysql
-docker network inspect plataforma-web >/dev/null 2>&1 || docker network create plataforma-web
+docker network inspect proxy-net >/dev/null 2>&1 || docker network create proxy-net
 
 val() { grep -E "^$1=" .env | cut -d= -f2- ; }
 echo "==> Base de datos de RingMatch"
