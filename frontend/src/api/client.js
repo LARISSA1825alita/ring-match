@@ -8,7 +8,8 @@ export const tokenStore = {
   clear: () => localStorage.removeItem(TOKEN_KEY),
 }
 
-export const api = axios.create({ baseURL: '/api', timeout: 20000 })
+// Relativo a la ruta de la app (/ringmatch/api/...): funciona detrás del proxy con prefijo y en la raíz.
+export const api = axios.create({ baseURL: `${import.meta.env.BASE_URL}api`, timeout: 20000 })
 
 api.interceptors.request.use((config) => {
   const token = tokenStore.get()
